@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/movers", "destination": "/api/movers" }
+  ],
+  "functions": {
+    "api/movers.js": {
+      "maxDuration": 30
+    }
+  }
+}

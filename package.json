@@ -1,0 +1,13 @@
+{
+  "name": "stock-movers",
+  "version": "1.0.0",
+  "description": "US stock movers dashboard — top gainers, losers, and penny movers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
