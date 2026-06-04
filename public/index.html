@@ -1,603 +1,620 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>US Stock Movers</title>
-  <style>
-    /* ── DESIGN TOKENS ───────────────────────────────────────────── */
-    :root {
-      /* Backgrounds */
-      --bg:          oklch(0.10 0.015 250);
-      --bg-raised:   oklch(0.13 0.015 250);
-      --bg-hover:    oklch(0.16 0.012 250);
-      --bg-active:   oklch(0.19 0.012 250);
-      --bg-detail:   oklch(0.11 0.015 250);
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Stock Movers</title>
+<style>
+/* ── TOKENS ─────────────────────────────────────────────────── */
+:root {
+  --bg:       #020617;
+  --bg-1:     #0F172A;
+  --bg-2:     #1E293B;
+  --bg-3:     #263045;
+  --border:   #334155;
+  --border-s: #1E293B;
+  --ink-1:    #F1F5F9;
+  --ink-2:    #94A3B8;
+  --ink-3:    #475569;
+  --up:       #22C55E;
+  --up-bg:    rgba(34,197,94,.12);
+  --up-b:     rgba(34,197,94,.28);
+  --dn:       #EF4444;
+  --dn-bg:    rgba(239,68,68,.12);
+  --dn-b:     rgba(239,68,68,.28);
+  --acc:      #3B82F6;
+  --acc-bg:   rgba(59,130,246,.12);
+  --acc-b:    rgba(59,130,246,.28);
+  --amber:    #F59E0B;
+  --mono: 'SF Mono','Menlo','Monaco','Cascadia Code','Consolas',monospace;
+  --sans: system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ease: cubic-bezier(0.23,1,0.32,1);
+  --r:  6px;
+  --r2: 10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink-1);min-height:100dvh;font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
 
-      /* Borders */
-      --border:      oklch(0.24 0.012 250);
-      --border-sub:  oklch(0.19 0.010 250);
+/* ── APP SHELL ──────────────────────────────────────────────── */
+.app{max-width:1720px;margin:0 auto;padding:0 16px 64px}
 
-      /* Ink */
-      --ink-1:       oklch(0.94 0.008 250);
-      --ink-2:       oklch(0.64 0.008 250);
-      --ink-3:       oklch(0.44 0.008 250);
+/* ── TOPBAR ─────────────────────────────────────────────────── */
+.topbar{
+  position:sticky;top:0;z-index:50;height:52px;
+  background:rgba(2,6,23,.88);
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid var(--border-s);
+  padding:0 16px;margin:0 -16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.tb-left{display:flex;align-items:center;gap:12px}
+.tb-right{display:flex;align-items:center;gap:8px}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;flex-shrink:0}
+.logo-icon{
+  width:26px;height:26px;border-radius:6px;background:var(--acc);
+  display:grid;place-items:center;flex-shrink:0;
+  font-family:var(--mono);font-weight:700;font-size:12px;color:#fff
+}
+.logo-name{font-size:14px;font-weight:700;letter-spacing:-.02em;color:var(--ink-1)}
+.market-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 8px;border-radius:var(--r);font-size:11px;font-weight:600;font-family:var(--mono);
+  border:1px solid transparent;flex-shrink:0
+}
+.market-badge.open  {color:var(--up);  background:var(--up-bg); border-color:var(--up-b)}
+.market-badge.pre   {color:var(--amber);background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.28)}
+.market-badge.post  {color:var(--amber);background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.28)}
+.market-badge.closed{color:var(--ink-3);background:var(--bg-2);border-color:var(--border-s)}
+.mkt-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.mkt-dot.pulse{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.status-text{font-size:11px;font-family:var(--mono);color:var(--ink-3);white-space:nowrap}
+.btn{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;
+  border-radius:var(--r);font-size:12px;font-weight:500;cursor:pointer;
+  border:1px solid var(--border);background:var(--bg-2);color:var(--ink-2);
+  transition:background 120ms var(--ease),color 100ms,transform 100ms var(--ease);
+  user-select:none;white-space:nowrap;font-family:var(--sans)
+}
+.btn:hover{background:var(--bg-3);color:var(--ink-1);border-color:var(--border)}
+.btn:active{transform:scale(.96)}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn svg{transition:transform 500ms var(--ease)}
+.btn.spinning svg{transform:rotate(360deg)}
 
-      /* Semantic */
-      --up:          oklch(0.68 0.18 145);
-      --up-bg:       oklch(0.68 0.18 145 / 0.12);
-      --up-border:   oklch(0.68 0.18 145 / 0.30);
-      --down:        oklch(0.62 0.22  25);
-      --down-bg:     oklch(0.62 0.22  25 / 0.12);
-      --down-border: oklch(0.62 0.22  25 / 0.30);
-      --accent:      oklch(0.62 0.15 265);
-      --accent-sub:  oklch(0.62 0.15 265 / 0.12);
+/* ── SECTOR STRIP ───────────────────────────────────────────── */
+.sector-strip{
+  margin:0 -16px;padding:0 16px;
+  display:flex;gap:6px;overflow-x:auto;
+  border-bottom:1px solid var(--border-s);
+  background:var(--bg-1);
+  scrollbar-width:none;-webkit-overflow-scrolling:touch
+}
+.sector-strip::-webkit-scrollbar{display:none}
+.sector-chip{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:7px 12px;min-width:80px;flex-shrink:0;cursor:default;
+  border-right:1px solid var(--border-s);
+  transition:background 200ms
+}
+.sector-chip:first-child{border-left:none}
+.sector-chip:last-child{border-right:none}
+.sc-name{font-size:10px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.sc-pct{font-size:13px;font-weight:700;font-family:var(--mono)}
+.sc-pct.up{color:var(--up)} .sc-pct.dn{color:var(--dn)} .sc-pct.flat{color:var(--ink-2)}
 
-      /* Rating */
-      --strong-buy-ink:    oklch(0.68 0.18 145);
-      --strong-buy-bg:     oklch(0.68 0.18 145 / 0.12);
-      --strong-buy-border: oklch(0.68 0.18 145 / 0.28);
-      --buy-ink:    oklch(0.74 0.14 155);
-      --buy-bg:     oklch(0.74 0.14 155 / 0.10);
-      --buy-border: oklch(0.74 0.14 155 / 0.25);
-      --hold-ink:    oklch(0.80 0.16  78);
-      --hold-bg:     oklch(0.80 0.16  78 / 0.10);
-      --hold-border: oklch(0.80 0.16  78 / 0.28);
-      --sell-ink:    oklch(0.62 0.22  25);
-      --sell-bg:     oklch(0.62 0.22  25 / 0.12);
-      --sell-border: oklch(0.62 0.22  25 / 0.28);
+/* ── TAB NAV ────────────────────────────────────────────────── */
+.tab-nav{
+  display:flex;align-items:center;gap:0;
+  border-bottom:1px solid var(--border-s);
+  overflow-x:auto;scrollbar-width:none
+}
+.tab-nav::-webkit-scrollbar{display:none}
+.tab-btn{
+  display:flex;align-items:center;gap:6px;padding:10px 14px;
+  font-size:13px;font-weight:500;color:var(--ink-3);
+  border:none;background:transparent;cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+  white-space:nowrap;transition:color 150ms,border-color 150ms;font-family:var(--sans)
+}
+.tab-btn:hover{color:var(--ink-2)}
+.tab-btn.active{color:var(--ink-1);border-bottom-color:var(--acc)}
+.tab-btn .tab-count{
+  font-size:10px;font-family:var(--mono);padding:1px 5px;
+  border-radius:999px;background:var(--bg-2);color:var(--ink-3)
+}
+.tab-btn.active .tab-count{background:var(--acc-bg);color:var(--acc)}
 
-      /* Typograhy */
-      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-      --font-mono: 'SF Mono', 'Menlo', 'Monaco', 'Cascadia Code', 'Consolas', monospace;
+/* ── FILTER BAR ─────────────────────────────────────────────── */
+.filter-bar{
+  display:flex;align-items:center;gap:8px;padding:8px 0;
+  flex-wrap:wrap
+}
+.filter-bar select,.filter-bar select:focus{
+  padding:4px 8px;border-radius:var(--r);font-size:12px;
+  border:1px solid var(--border);background:var(--bg-2);color:var(--ink-2);
+  cursor:pointer;outline:none;font-family:var(--sans);
+  transition:border-color 120ms,background 120ms
+}
+.filter-bar select:hover{border-color:var(--border);background:var(--bg-3)}
+.filter-toggle{
+  display:flex;align-items:center;gap:5px;padding:4px 9px;
+  border-radius:var(--r);font-size:12px;cursor:pointer;
+  border:1px solid var(--border);background:var(--bg-2);color:var(--ink-3);
+  transition:all 120ms;user-select:none;font-family:var(--sans)
+}
+.filter-toggle:hover{color:var(--ink-2);background:var(--bg-3)}
+.filter-toggle.on{color:var(--amber);background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3)}
+.filter-count{font-size:11px;font-family:var(--mono);color:var(--ink-3);margin-left:auto}
 
-      /* Motion */
-      --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);
-      --ease-io:     cubic-bezier(0.77, 0, 0.175, 1);
+/* ── TABLE PANEL ────────────────────────────────────────────── */
+.panel{
+  background:var(--bg-1);border:1px solid var(--border-s);
+  border-radius:var(--r2);overflow:hidden;margin-bottom:16px
+}
+.panel-title{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  border-bottom:1px solid var(--border-s);font-size:11px;
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase
+}
+.panel-title.up{color:var(--up)} .panel-title.dn{color:var(--dn)}
+.panel-badge{
+  font-size:10px;font-weight:500;padding:1px 6px;border-radius:4px;
+  background:var(--bg-2);border:1px solid var(--border-s);color:var(--ink-3);
+  letter-spacing:0;text-transform:none;font-family:var(--mono)
+}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;min-width:960px}
+thead{position:sticky;top:52px;z-index:10}
+thead tr{background:var(--bg-1)}
+thead::after{content:'';position:absolute;inset:0;border-bottom:1px solid var(--border);pointer-events:none}
+th{
+  padding:6px 10px;text-align:right;font-size:10px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);
+  white-space:nowrap;user-select:none
+}
+th.l{text-align:left}
+th.sortable{cursor:pointer;transition:color 100ms,background 100ms}
+th.sortable:hover{color:var(--ink-1);background:var(--bg-2)}
+th.sorted-asc,th.sorted-desc{color:var(--acc)}
+.th-i{display:inline-flex;align-items:center;gap:3px}
+.si{font-size:9px;opacity:.4;transition:opacity 120ms}
+th.sorted-asc .si,th.sorted-desc .si{opacity:1}
+td{
+  padding:8px 10px;text-align:right;font-size:13px;
+  border-bottom:1px solid var(--border-s);white-space:nowrap;vertical-align:middle
+}
+td.l{text-align:left}
+tbody tr:last-child td{border-bottom:none}
 
-      /* Geometry */
-      --radius:     8px;
-      --radius-sm:  5px;
-      --radius-pill: 999px;
-    }
+/* ── ROW ────────────────────────────────────────────────────── */
+.row-main{cursor:pointer;transition:background 80ms}
+.row-main:hover{background:var(--bg-2)}
+.row-main:active{background:var(--bg-3)}
+@keyframes rowIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.row-anim{animation:rowIn 200ms var(--ease) both}
+@media(prefers-reduced-motion:reduce){.row-anim{animation:none}}
 
-    /* ── RESET ───────────────────────────────────────────────────── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; color-scheme: dark; }
-    body {
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--ink-1);
-      min-height: 100dvh;
-      font-size: 13px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
+/* Symbol cell */
+.cell-sym{display:flex;align-items:center;gap:7px}
+.star-btn{
+  background:none;border:none;cursor:pointer;color:var(--ink-3);
+  font-size:14px;line-height:1;padding:0 2px;transition:color 150ms,transform 150ms var(--ease);
+  flex-shrink:0
+}
+.star-btn:hover{transform:scale(1.2)}
+.star-btn.starred{color:#F59E0B}
+.caret{
+  font-size:8px;color:var(--ink-3);flex-shrink:0;
+  transition:transform 180ms var(--ease),color 120ms;display:inline-block
+}
+.row-main.open .caret{transform:rotate(90deg);color:var(--acc)}
+.sym-info{min-width:0}
+.sym-t{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.03em;color:var(--ink-1)}
+.sym-n{font-size:11px;color:var(--ink-3);max-width:200px;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 
-    /* ── APP SHELL ───────────────────────────────────────────────── */
-    .app { max-width: 1680px; margin: 0 auto; padding: 0 20px 64px; }
+/* Day range bar */
+.day-bar{width:52px;height:4px;background:var(--bg-3);border-radius:2px;overflow:hidden;flex-shrink:0}
+.day-bar-fill{height:100%;border-radius:2px;transition:width 400ms var(--ease)}
 
-    /* ── TOPBAR ──────────────────────────────────────────────────── */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: oklch(0.10 0.015 250 / 0.92);
-      backdrop-filter: blur(16px) saturate(180%);
-      -webkit-backdrop-filter: blur(16px) saturate(180%);
-      border-bottom: 1px solid var(--border-sub);
-      padding: 0 20px;
-      margin: 0 -20px;
-      height: 52px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .topbar-left  { display: flex; align-items: center; gap: 16px; }
-    .topbar-right { display: flex; align-items: center; gap: 8px;  }
+/* Numbers */
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .dn{color:var(--dn)} .muted{color:var(--ink-2)}
+.dim{color:var(--ink-3);font-size:11.5px}
 
-    /* Logo */
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      text-decoration: none;
-    }
-    .logo-icon {
-      width: 26px; height: 26px;
-      background: var(--accent);
-      border-radius: 6px;
-      display: grid;
-      place-items: center;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .logo-text {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      color: var(--ink-1);
-    }
+/* Volume ratio badge */
+.vol-badge{
+  display:inline-flex;align-items:center;padding:1px 6px;
+  border-radius:999px;font-size:10.5px;font-family:var(--mono);font-weight:600
+}
+.vol-badge.hot{color:#FB923C;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.28)}
+.vol-badge.norm{color:var(--ink-2);background:var(--bg-2);border:1px solid var(--border-s)}
 
-    /* Status */
-    .status {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 11.5px;
-      font-family: var(--font-mono);
-      color: var(--ink-3);
-    }
-    .status-dot {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: var(--up);
-      flex-shrink: 0;
-      transition: background 300ms;
-    }
-    .status-dot.loading { background: var(--hold-ink); animation: blink 1s ease-in-out infinite; }
-    .status-dot.error   { background: var(--down); }
-    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+/* Rating pill */
+.pill{
+  display:inline-flex;align-items:center;padding:2px 7px;
+  border-radius:999px;font-size:10px;font-weight:700;font-family:var(--mono);
+  border:1px solid transparent;white-space:nowrap
+}
+.p-sbuy{color:var(--up);  background:var(--up-bg); border-color:var(--up-b)}
+.p-buy {color:#4ADE80;    background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.25)}
+.p-hold{color:var(--amber);background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.28)}
+.p-sell{color:var(--dn);  background:var(--dn-bg); border-color:var(--dn-b)}
+.p-na  {color:var(--ink-3);background:transparent; border-color:var(--border-s);font-weight:400}
 
-    /* Refresh button */
-    .btn-refresh {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 11px;
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      font-weight: 500;
-      font-family: var(--font-sans);
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--bg-raised);
-      color: var(--ink-2);
-      transition:
-        background 120ms var(--ease-out),
-        border-color 120ms var(--ease-out),
-        color 120ms var(--ease-out),
-        transform 100ms var(--ease-out);
-      user-select: none;
-      outline: none;
-    }
-    .btn-refresh:hover  { background: var(--bg-hover); color: var(--ink-1); border-color: var(--border); }
-    .btn-refresh:active { transform: scale(0.96); background: var(--bg-active); }
-    .btn-refresh:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
-    .btn-refresh svg { transition: transform 500ms var(--ease-io); }
-    .btn-refresh.spinning svg { transform: rotate(360deg); }
+/* ── EXPANDED ROW ───────────────────────────────────────────── */
+tr.detail{display:none}
+tr.detail td{
+  background:#070E1F;border-top:1px solid var(--border-s);
+  padding:0;text-align:left;white-space:normal
+}
+.detail-inner{padding:14px 14px 16px 36px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.detail-inner{grid-template-columns:1fr}}
+.detail-col{}
+.detail-subtitle{
+  font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--ink-3);margin-bottom:8px
+}
+/* Sparkline */
+.sparkline-wrap{background:var(--bg-1);border:1px solid var(--border-s);border-radius:var(--r);padding:8px;margin-bottom:10px}
+.sparkline-wrap svg{display:block}
+.sparkline-loading{font-size:11px;color:var(--ink-3);padding:16px;text-align:center;font-family:var(--mono)}
+/* 52-week range */
+.wk52-bar{margin-bottom:10px}
+.wk52-track{height:6px;background:var(--bg-3);border-radius:3px;position:relative;margin:4px 0}
+.wk52-fill{height:100%;background:var(--acc);border-radius:3px;transition:width 400ms var(--ease)}
+.wk52-marker{
+  position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;
+  background:var(--acc);border:2px solid var(--bg);transform:translateX(-50%);
+  transition:left 400ms var(--ease)
+}
+.wk52-labels{display:flex;justify-content:space-between;font-size:10px;font-family:var(--mono);color:var(--ink-3)}
+/* Pre/Post */
+.ext-hours{display:flex;gap:16px;font-size:12px;font-family:var(--mono);margin-bottom:10px}
+.ext-item label{font-size:10px;color:var(--ink-3);display:block;margin-bottom:2px}
+/* Tags */
+.det-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.det-tag{font-size:10px;font-weight:600;color:var(--ink-1);padding:2px 7px;background:var(--bg-2);border:1px solid var(--border);border-radius:4px}
+/* Description */
+.det-desc{font-size:12px;color:var(--ink-2);line-height:1.65;max-width:80ch}
+/* News */
+.news-list{display:flex;flex-direction:column;gap:8px}
+.news-item{padding:8px 10px;background:var(--bg-1);border:1px solid var(--border-s);border-radius:var(--r);cursor:pointer;transition:background 120ms,border-color 120ms;text-decoration:none;display:block}
+.news-item:hover{background:var(--bg-2);border-color:var(--border)}
+.news-title{font-size:12.5px;color:var(--ink-1);line-height:1.4;margin-bottom:4px}
+.news-meta{font-size:10.5px;color:var(--ink-3);font-family:var(--mono);display:flex;gap:8px}
+.news-loading{font-size:11px;color:var(--ink-3);font-family:var(--mono);padding:8px 0}
 
-    /* ── SECTION ─────────────────────────────────────────────────── */
-    .section { margin-top: 20px; }
-    .section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .section-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--ink-3);
-    }
-    .section-title.up   { color: var(--up);   }
-    .section-title.down { color: var(--down); }
-    .section-badge {
-      font-size: 10.5px;
-      font-weight: 500;
-      font-family: var(--font-mono);
-      padding: 1px 7px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-raised);
-      border: 1px solid var(--border-sub);
-      color: var(--ink-3);
-      text-transform: none;
-      letter-spacing: 0;
-    }
-    .section-count {
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--ink-3);
-    }
+/* ── STATE CELLS ────────────────────────────────────────────── */
+.state-td{text-align:center!important;padding:40px 16px!important;color:var(--ink-3)}
+.empty-state{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 16px}
+.empty-icon{font-size:24px;opacity:.3}
+.empty-label{font-size:13px;color:var(--ink-3)}
+.empty-sub{font-size:11px;color:var(--ink-3);opacity:.6}
 
-    /* ── TABLE PANEL ─────────────────────────────────────────────── */
-    .table-panel {
-      background: var(--bg-raised);
-      border: 1px solid var(--border-sub);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+/* ── WATCHLIST CARDS ────────────────────────────────────────── */
+.wl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:12px 0}
+.wl-card{
+  background:var(--bg-1);border:1px solid var(--border-s);border-radius:var(--r2);
+  padding:12px 14px;transition:background 120ms,border-color 120ms
+}
+.wl-card:hover{background:var(--bg-2);border-color:var(--border)}
+.wl-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.wl-sym{font-family:var(--mono);font-weight:700;font-size:16px;letter-spacing:.02em}
+.wl-name{font-size:11px;color:var(--ink-3);margin-top:1px}
+.wl-price{font-family:var(--mono);font-weight:700;font-size:18px;margin-bottom:3px}
+.wl-chg{font-family:var(--mono);font-size:12px}
 
-    /* ── TABLE HEAD ──────────────────────────────────────────────── */
-    thead {
-      position: sticky;
-      top: 52px;
-      z-index: 10;
-      background: var(--bg-raised);
-    }
-    thead::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-bottom: 1px solid var(--border);
-      pointer-events: none;
-    }
-    th {
-      padding: 7px 12px;
-      text-align: right;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
-      color: var(--ink-3);
-      white-space: nowrap;
-      user-select: none;
-    }
-    th.sym { text-align: left; }
-    th.sortable {
-      cursor: pointer;
-      transition: color 100ms, background 100ms;
-    }
-    th.sortable:hover  { color: var(--ink-1); background: var(--bg-hover); }
-    th.sortable:active { background: var(--bg-active); }
-    th.sorted-asc, th.sorted-desc { color: var(--accent); }
-    .th-inner { display: inline-flex; align-items: center; gap: 4px; }
-    .sort-icon {
-      font-size: 9px;
-      opacity: 0.45;
-      font-style: normal;
-      transition: opacity 120ms;
-    }
-    th.sorted-asc .sort-icon,
-    th.sorted-desc .sort-icon { opacity: 1; }
+/* ── PRE/AFTER SECTION ──────────────────────────────────────── */
+.ext-note{font-size:11px;color:var(--ink-3);padding:8px 0;font-family:var(--mono)}
 
-    /* ── ROWS ────────────────────────────────────────────────────── */
-    td {
-      padding: 8px 12px;
-      text-align: right;
-      font-size: 13px;
-      border-bottom: 1px solid var(--border-sub);
-      white-space: nowrap;
-      vertical-align: middle;
-    }
-    td.sym { text-align: left; }
-    tbody tr:last-child td { border-bottom: none; }
+/* ── FOOTER ─────────────────────────────────────────────────── */
+.footer{
+  margin-top:24px;padding-top:14px;border-top:1px solid var(--border-s);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-size:11px;font-family:var(--mono);color:var(--ink-3)
+}
+.footer-hints{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+kbd{
+  display:inline-flex;align-items:center;padding:1px 5px;
+  border:1px solid var(--border);border-radius:3px;color:var(--ink-2);
+  background:var(--bg-1);font:inherit
+}
 
-    .row-main {
-      cursor: pointer;
-      transition: background 80ms var(--ease-out);
-    }
-    .row-main:hover  { background: var(--bg-hover); }
-    .row-main:active { background: var(--bg-active); }
-
-    /* Row entrance animation */
-    @keyframes rowIn {
-      from { opacity: 0; transform: translateY(5px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .row-anim { animation: rowIn 220ms var(--ease-out) both; }
-    @media (prefers-reduced-motion: reduce) { .row-anim { animation: none; } }
-
-    /* ── SYMBOL CELL ─────────────────────────────────────────────── */
-    .cell-sym { display: flex; align-items: center; gap: 8px; }
-    .caret {
-      font-size: 8px;
-      color: var(--ink-3);
-      width: 10px;
-      flex-shrink: 0;
-      transition: transform 180ms var(--ease-out), color 120ms;
-      display: inline-block;
-    }
-    .row-main.open .caret { transform: rotate(90deg); color: var(--accent); }
-    .sym-info { min-width: 0; }
-    .sym-ticker {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 0.03em;
-      color: var(--ink-1);
-    }
-    .sym-name {
-      font-size: 11px;
-      color: var(--ink-3);
-      max-width: 210px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      line-height: 1.3;
-      margin-top: 1px;
-    }
-
-    /* ── NUMBERS ─────────────────────────────────────────────────── */
-    .num {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-    }
-    .col-muted { color: var(--ink-2); }
-    .up   { color: var(--up);   }
-    .down { color: var(--down); }
-
-    /* ── RATING PILL ─────────────────────────────────────────────── */
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: var(--radius-pill);
-      font-size: 10.5px;
-      font-weight: 700;
-      font-family: var(--font-mono);
-      letter-spacing: 0.02em;
-      border: 1px solid transparent;
-      white-space: nowrap;
-    }
-    .pill-strong-buy { color: var(--strong-buy-ink); background: var(--strong-buy-bg); border-color: var(--strong-buy-border); }
-    .pill-buy        { color: var(--buy-ink);         background: var(--buy-bg);         border-color: var(--buy-border);        }
-    .pill-hold       { color: var(--hold-ink);         background: var(--hold-bg);         border-color: var(--hold-border);       }
-    .pill-sell       { color: var(--sell-ink);         background: var(--sell-bg);         border-color: var(--sell-border);       }
-    .pill-na         { color: var(--ink-3);             background: transparent;            border-color: var(--border);            font-weight: 400; }
-
-    /* ── DETAIL ROW ──────────────────────────────────────────────── */
-    tr.detail { display: none; }
-    tr.detail td {
-      background: var(--bg-detail);
-      padding: 10px 12px 14px 42px;
-      text-align: left;
-      white-space: normal;
-      font-size: 12px;
-      line-height: 1.65;
-      color: var(--ink-2);
-      border-top: 1px solid var(--border-sub);
-    }
-    .detail-tags {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-bottom: 7px;
-      flex-wrap: wrap;
-    }
-    .detail-tag {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--ink-1);
-      padding: 2px 7px;
-      background: var(--bg-hover);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-    }
-    .detail-arrow { color: var(--ink-3); font-size: 10px; }
-    .detail-body { color: var(--ink-2); max-width: 90ch; }
-
-    /* ── STATES ──────────────────────────────────────────────────── */
-    .state-cell {
-      text-align: center !important;
-      padding: 36px 16px !important;
-      color: var(--ink-3);
-    }
-
-    /* ── FOOTER ──────────────────────────────────────────────────── */
-    .footer {
-      margin-top: 28px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-sub);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--ink-3);
-    }
-    .footer-hints { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    kbd {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 5px;
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      font: inherit;
-      color: var(--ink-2);
-      background: var(--bg-raised);
-    }
-
-    @media (max-width: 600px) {
-      .app { padding: 0 12px 48px; }
-      .topbar { padding: 0 12px; margin: 0 -12px; }
-      .topbar-left .status { display: none; }
-      .footer { display: none; }
-    }
-  </style>
+@media(max-width:640px){
+  .app{padding:0 10px 48px}
+  .topbar{padding:0 10px;margin:0 -10px}
+  .status-text,.logo-name{display:none}
+  .footer{display:none}
+}
+</style>
 </head>
 <body>
 <div class="app">
 
-  <!-- TOPBAR -->
-  <header class="topbar">
-    <div class="topbar-left">
-      <div class="logo">
-        <div class="logo-icon">↕</div>
-        <span class="logo-text">Stock Movers</span>
-      </div>
-      <div class="status" id="status">
-        <span class="status-dot loading" id="status-dot"></span>
-        <span id="status-text">Fetching data...</span>
-      </div>
-    </div>
-    <div class="topbar-right">
-      <button class="btn-refresh" id="btn-refresh" aria-label="Refresh data">
-        <svg id="refresh-icon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M10.5 6A4.5 4.5 0 1 1 6 1.5"/>
-          <polyline points="6,1.5 8.5,3.5 6,5.5"/>
-        </svg>
-        Refresh
-      </button>
-    </div>
-  </header>
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="tb-left">
+    <a class="logo" href="/" aria-label="Stock Movers">
+      <div class="logo-icon">SM</div>
+      <span class="logo-name">Stock Movers</span>
+    </a>
+    <span class="market-badge closed" id="mkt-badge">
+      <span class="mkt-dot" id="mkt-dot"></span>
+      <span id="mkt-label">Loading</span>
+    </span>
+    <span class="status-text" id="status-text"></span>
+  </div>
+  <div class="tb-right">
+    <button class="btn" id="btn-refresh" aria-label="Refresh data">
+      <svg id="refresh-svg" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 6A4.5 4.5 0 1 1 6 1.5"/><polyline points="6,1.5 8.5,3.5 6,5.5"/></svg>
+      Refresh
+    </button>
+  </div>
+</header>
 
-  <!-- GAINERS -->
-  <section class="section" id="sec-gainers">
-    <div class="section-head">
-      <div class="section-title up">
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><polygon points="5,1 9,9 1,9"/></svg>
-        Top Gainers
-        <span class="section-badge">NASDAQ · NYSE · &ge;$5</span>
-      </div>
-      <span class="section-count" id="count-gainers"></span>
-    </div>
-    <div class="table-panel">
-      <div class="table-scroll">
-        <table id="tbl-gainers">
-          <thead><tr>
-            <th class="sym sortable" data-col="symbol"><span class="th-inner">Symbol <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="price"><span class="th-inner">Price <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable sorted-desc" data-col="changePercent"><span class="th-inner">% Chg <i class="sort-icon">↓</i></span></th>
-            <th class="sortable" data-col="change"><span class="th-inner">$ Chg <i class="sort-icon">⇅</i></span></th>
-            <th>Rating</th>
-            <th class="sortable" data-col="pe"><span class="th-inner">P/E <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="eps"><span class="th-inner">EPS (TTM) <i class="sort-icon">⇅</i></span></th>
-            <th>Next Earnings</th>
-            <th class="sym">Sector</th>
-            <th class="sortable" data-col="volume"><span class="th-inner">Vol <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="marketCap"><span class="th-inner">Mkt Cap <i class="sort-icon">⇅</i></span></th>
-          </tr></thead>
-          <tbody id="body-gainers"><tr><td class="state-cell" colspan="11">Loading...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- LOSERS -->
-  <section class="section" id="sec-losers">
-    <div class="section-head">
-      <div class="section-title down">
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><polygon points="5,9 9,1 1,1"/></svg>
-        Top Losers
-        <span class="section-badge">NASDAQ · NYSE · &ge;$5</span>
-      </div>
-      <span class="section-count" id="count-losers"></span>
-    </div>
-    <div class="table-panel">
-      <div class="table-scroll">
-        <table id="tbl-losers">
-          <thead><tr>
-            <th class="sym sortable" data-col="symbol"><span class="th-inner">Symbol <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="price"><span class="th-inner">Price <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable sorted-asc" data-col="changePercent"><span class="th-inner">% Chg <i class="sort-icon">↑</i></span></th>
-            <th class="sortable" data-col="change"><span class="th-inner">$ Chg <i class="sort-icon">⇅</i></span></th>
-            <th>Rating</th>
-            <th class="sortable" data-col="pe"><span class="th-inner">P/E <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="eps"><span class="th-inner">EPS (TTM) <i class="sort-icon">⇅</i></span></th>
-            <th>Next Earnings</th>
-            <th class="sym">Sector</th>
-            <th class="sortable" data-col="volume"><span class="th-inner">Vol <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="marketCap"><span class="th-inner">Mkt Cap <i class="sort-icon">⇅</i></span></th>
-          </tr></thead>
-          <tbody id="body-losers"><tr><td class="state-cell" colspan="11">Loading...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- PENNY -->
-  <section class="section" id="sec-penny">
-    <div class="section-head">
-      <div class="section-title">
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="5" cy="5" r="4"/><line x1="5" y1="2" x2="5" y2="8"/><line x1="2" y1="5" x2="8" y2="5"/></svg>
-        Penny Movers
-        <span class="section-badge">$0.05 – $5 · Vol &gt; 200K</span>
-      </div>
-      <span class="section-count" id="count-penny"></span>
-    </div>
-    <div class="table-panel">
-      <div class="table-scroll">
-        <table id="tbl-penny">
-          <thead><tr>
-            <th class="sym sortable" data-col="symbol"><span class="th-inner">Symbol <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="price"><span class="th-inner">Price <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable sorted-desc" data-col="changePercent"><span class="th-inner">% Chg <i class="sort-icon">↓</i></span></th>
-            <th class="sortable" data-col="change"><span class="th-inner">$ Chg <i class="sort-icon">⇅</i></span></th>
-            <th>Rating</th>
-            <th class="sortable" data-col="pe"><span class="th-inner">P/E <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="eps"><span class="th-inner">EPS (TTM) <i class="sort-icon">⇅</i></span></th>
-            <th>Next Earnings</th>
-            <th class="sym">Sector</th>
-            <th class="sortable" data-col="volume"><span class="th-inner">Vol <i class="sort-icon">⇅</i></span></th>
-            <th class="sortable" data-col="marketCap"><span class="th-inner">Mkt Cap <i class="sort-icon">⇅</i></span></th>
-          </tr></thead>
-          <tbody id="body-penny"><tr><td class="state-cell" colspan="11">Loading...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div>Data via Yahoo Finance · refreshes every 60s</div>
-    <div class="footer-hints">
-      <span><kbd>Click</kbd> column header to sort</span>
-      <span><kbd>Click</kbd> row to expand description</span>
-      <span>* = estimated earnings date</span>
-    </div>
-  </footer>
-
+<!-- SECTOR STRIP -->
+<div class="sector-strip" id="sector-strip" role="region" aria-label="Sector performance">
+  <div class="sector-chip"><div class="sc-name">Loading…</div><div class="sc-pct flat">—</div></div>
 </div>
+
+<!-- TABS -->
+<nav class="tab-nav" role="tablist" aria-label="Market views">
+  <button class="tab-btn active" data-tab="gainers" role="tab" aria-selected="true">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><polygon points="5,1 9,9 1,9"/></svg>
+    Gainers <span class="tab-count" id="cnt-gainers">—</span>
+  </button>
+  <button class="tab-btn" data-tab="losers" role="tab" aria-selected="false">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><polygon points="5,9 9,1 1,1"/></svg>
+    Losers <span class="tab-count" id="cnt-losers">—</span>
+  </button>
+  <button class="tab-btn" data-tab="penny" role="tab" aria-selected="false">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="4"/><line x1="5" y1="2" x2="5" y2="8"/><line x1="2" y1="5" x2="8" y2="5"/></svg>
+    Penny <span class="tab-count" id="cnt-penny">—</span>
+  </button>
+  <button class="tab-btn" data-tab="ext" role="tab" aria-selected="false">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="4"/><polyline points="5,3 5,5 7,6"/></svg>
+    Pre/After <span class="tab-count" id="cnt-ext">—</span>
+  </button>
+  <button class="tab-btn" data-tab="watchlist" role="tab" aria-selected="false">
+    <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.4"><polygon points="5.5,1 7,4 10.5,4.5 8,7 8.5,10.5 5.5,9 2.5,10.5 3,7 0.5,4.5 4,4"/></svg>
+    Watchlist <span class="tab-count" id="cnt-wl">—</span>
+  </button>
+</nav>
+
+<!-- FILTER BAR -->
+<div class="filter-bar" id="filter-bar">
+  <select id="flt-sector" aria-label="Filter by sector">
+    <option value="">All Sectors</option>
+    <option>Technology</option><option>Healthcare</option><option>Financials</option>
+    <option>Consumer Cyclical</option><option>Consumer Defensive</option><option>Industrials</option>
+    <option>Energy</option><option>Basic Materials</option><option>Real Estate</option>
+    <option>Utilities</option><option>Communication Services</option>
+  </select>
+  <select id="flt-mcap" aria-label="Filter by market cap">
+    <option value="0">Any Market Cap</option>
+    <option value="1e9">Large Cap (&gt;$1B)</option>
+    <option value="1e10">Mega Cap (&gt;$10B)</option>
+  </select>
+  <button class="filter-toggle" id="flt-rated" title="Only show stocks with analyst ratings">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><polygon points="5,0.5 6.5,3.5 9.5,4 7.5,6 8,9 5,7.5 2,9 2.5,6 0.5,4 3.5,3.5"/></svg>
+    Rated only
+  </button>
+  <span class="filter-count" id="filter-count"></span>
+</div>
+
+<!-- TAB CONTENT PANELS -->
+<div id="tab-gainers" role="tabpanel">
+  <div class="panel">
+    <div class="panel-title up">
+      <svg width="9" height="9" viewBox="0 0 9 9" fill="currentColor"><polygon points="4.5,0.5 8.5,8.5 0.5,8.5"/></svg>
+      Top Gainers
+      <span class="panel-badge">NASDAQ · NYSE · &ge;$5</span>
+    </div>
+    <div class="tbl-wrap"><table id="tbl-gainers">
+      <thead><tr>
+        <th class="l sortable" data-col="symbol"><span class="th-i">Symbol <i class="si">⇅</i></span></th>
+        <th class="l">Day</th>
+        <th class="sortable" data-col="price"><span class="th-i">Price <i class="si">⇅</i></span></th>
+        <th class="sortable sorted-desc" data-col="changePercent"><span class="th-i">% Chg <i class="si">↓</i></span></th>
+        <th class="sortable" data-col="volRatio"><span class="th-i">Vol/Avg <i class="si">⇅</i></span></th>
+        <th>Rating</th>
+        <th class="sortable" data-col="pe"><span class="th-i">P/E <i class="si">⇅</i></span></th>
+        <th>Next Earnings</th>
+        <th class="sortable" data-col="marketCap"><span class="th-i">Mkt Cap <i class="si">⇅</i></span></th>
+      </tr></thead>
+      <tbody id="body-gainers"><tr><td class="state-td" colspan="9">Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div id="tab-losers" role="tabpanel" style="display:none">
+  <div class="panel">
+    <div class="panel-title dn">
+      <svg width="9" height="9" viewBox="0 0 9 9" fill="currentColor"><polygon points="4.5,8.5 8.5,0.5 0.5,0.5"/></svg>
+      Top Losers
+      <span class="panel-badge">NASDAQ · NYSE · &ge;$5</span>
+    </div>
+    <div class="tbl-wrap"><table id="tbl-losers">
+      <thead><tr>
+        <th class="l sortable" data-col="symbol"><span class="th-i">Symbol <i class="si">⇅</i></span></th>
+        <th class="l">Day</th>
+        <th class="sortable" data-col="price"><span class="th-i">Price <i class="si">⇅</i></span></th>
+        <th class="sortable sorted-asc" data-col="changePercent"><span class="th-i">% Chg <i class="si">↑</i></span></th>
+        <th class="sortable" data-col="volRatio"><span class="th-i">Vol/Avg <i class="si">⇅</i></span></th>
+        <th>Rating</th>
+        <th class="sortable" data-col="pe"><span class="th-i">P/E <i class="si">⇅</i></span></th>
+        <th>Next Earnings</th>
+        <th class="sortable" data-col="marketCap"><span class="th-i">Mkt Cap <i class="si">⇅</i></span></th>
+      </tr></thead>
+      <tbody id="body-losers"><tr><td class="state-td" colspan="9">Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div id="tab-penny" role="tabpanel" style="display:none">
+  <div class="panel">
+    <div class="panel-title">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="4"/><line x1="5" y1="2" x2="5" y2="8"/><line x1="2" y1="5" x2="8" y2="5"/></svg>
+      Penny Movers
+      <span class="panel-badge">$0.05 – $5 · Vol &gt; 200K</span>
+    </div>
+    <div class="tbl-wrap"><table id="tbl-penny">
+      <thead><tr>
+        <th class="l sortable" data-col="symbol"><span class="th-i">Symbol <i class="si">⇅</i></span></th>
+        <th class="l">Day</th>
+        <th class="sortable" data-col="price"><span class="th-i">Price <i class="si">⇅</i></span></th>
+        <th class="sortable sorted-desc" data-col="changePercent"><span class="th-i">% Chg <i class="si">↓</i></span></th>
+        <th class="sortable" data-col="volRatio"><span class="th-i">Vol/Avg <i class="si">⇅</i></span></th>
+        <th>Rating</th>
+        <th class="sortable" data-col="pe"><span class="th-i">P/E <i class="si">⇅</i></span></th>
+        <th>Next Earnings</th>
+        <th class="sortable" data-col="marketCap"><span class="th-i">Mkt Cap <i class="si">⇅</i></span></th>
+      </tr></thead>
+      <tbody id="body-penny"><tr><td class="state-td" colspan="9">Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div id="tab-ext" role="tabpanel" style="display:none">
+  <div class="panel">
+    <div class="panel-title" style="color:var(--amber)">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="4"/><polyline points="5,3 5,5 7,6"/></svg>
+      Extended Hours Movers
+      <span class="panel-badge" id="ext-label">Pre-Market</span>
+    </div>
+    <div class="tbl-wrap"><table id="tbl-ext">
+      <thead><tr>
+        <th class="l">Symbol</th>
+        <th class="l">Day</th>
+        <th>Reg. Price</th>
+        <th>Reg. % Chg</th>
+        <th>Ext. Price</th>
+        <th>Ext. % Chg</th>
+        <th>Rating</th>
+        <th>Mkt Cap</th>
+      </tr></thead>
+      <tbody id="body-ext"><tr><td class="state-td" colspan="8">Loading…</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div id="tab-watchlist" role="tabpanel" style="display:none">
+  <div id="wl-content"></div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div>Data via Yahoo Finance · auto-refreshes every 60s</div>
+  <div class="footer-hints">
+    <span><kbd>Click</kbd> header to sort</span>
+    <span><kbd>Click</kbd> row to expand · see news &amp; chart</span>
+    <span><kbd>★</kbd> to add to watchlist</span>
+    <span>* = estimated earnings date</span>
+  </div>
+</footer>
+</div><!-- .app -->
+
 <script>
-// ── FORMATTERS ────────────────────────────────────────────────────
-const fmt = {
-  price:  n => n == null ? '—' : '$' + n.toFixed(2),
-  pct:    n => n == null ? '—' : (n >= 0 ? '+' : '') + n.toFixed(2) + '%',
-  num2:   n => n == null ? '—' : n.toFixed(2),
-  date:   (ms, est) => {
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const S = {
+  activeTab: 'gainers',
+  data: { gainers: [], losers: [], penny: [], marketState: null },
+  sort: {
+    gainers: { col: 'changePercent', dir: 'desc' },
+    losers:  { col: 'changePercent', dir: 'asc'  },
+    penny:   { col: 'changePercent', dir: 'desc' },
+  },
+  filters: { sector: '', minMcap: 0, ratedOnly: false },
+  watchlist: new Set(JSON.parse(localStorage.getItem('wl') || '[]')),
+  chartCache: new Map(),   // symbol → {points, ts}
+  newsCache: new Map(),    // symbol → {articles, ts}
+  expandedRows: new Set(), // tbodyId+symbol tracking
+};
+
+function saveWatchlist() {
+  localStorage.setItem('wl', JSON.stringify([...S.watchlist]));
+}
+
+// ═══════════════════════════════════════════════════════════
+// FORMATTERS
+// ═══════════════════════════════════════════════════════════
+const F = {
+  price:  n  => n == null ? '—' : '$' + n.toFixed(n >= 100 ? 2 : n >= 10 ? 2 : 3),
+  pct:    n  => n == null ? '—' : (n >= 0 ? '+' : '') + n.toFixed(2) + '%',
+  num2:   n  => n == null ? '—' : n.toFixed(2),
+  cap: n => {
+    if (n == null) return '—';
+    if (n >= 1e12) return '$' + (n/1e12).toFixed(2) + 'T';
+    if (n >= 1e9)  return '$' + (n/1e9).toFixed(2)  + 'B';
+    if (n >= 1e6)  return '$' + (n/1e6).toFixed(2)  + 'M';
+    return '$' + n.toFixed(0);
+  },
+  vol: n => {
+    if (n == null) return '—';
+    if (n >= 1e9) return (n/1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n/1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+    return String(n);
+  },
+  date: (ms, est) => {
     if (!ms) return '—';
     const d = new Date(ms).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'2-digit' });
     return est ? d + '*' : d;
   },
-  vol: n => {
-    if (n == null) return '—';
-    if (n >= 1e12) return (n/1e12).toFixed(2) + 'T';
-    if (n >= 1e9)  return (n/1e9).toFixed(2)  + 'B';
-    if (n >= 1e6)  return (n/1e6).toFixed(2)  + 'M';
-    if (n >= 1e3)  return (n/1e3).toFixed(1)  + 'K';
-    return String(n);
+  ago: ms => {
+    if (!ms) return '';
+    const s = Math.floor((Date.now() - ms) / 1000);
+    if (s < 60) return s + 's ago';
+    if (s < 3600) return Math.floor(s/60) + 'm ago';
+    if (s < 86400) return Math.floor(s/3600) + 'h ago';
+    return Math.floor(s/86400) + 'd ago';
   },
 };
 
-// ── RATING PILL ───────────────────────────────────────────────────
 function ratingPill(r) {
-  if (!r) return '<span class="pill pill-na">N/A</span>';
+  if (!r) return '<span class="pill p-na">N/A</span>';
   const n = parseFloat(r);
-  const label = (r.split(' - ')[1] || r).trim();
-  const cls = n <= 1.5 ? 'pill-strong-buy'
-            : n <= 2.5 ? 'pill-buy'
-            : n >= 3.5 ? 'pill-sell'
-            :             'pill-hold';
-  return `<span class="pill ${cls}" title="${r}">${label}</span>`;
+  const lbl = (r.split(' - ')[1] || r).trim();
+  const cls = n <= 1.5 ? 'p-sbuy' : n <= 2.5 ? 'p-buy' : n >= 3.5 ? 'p-sell' : 'p-hold';
+  return `<span class="pill ${cls}" title="${r}">${lbl}</span>`;
 }
 
-// ── STORE ─────────────────────────────────────────────────────────
-const store = { gainers: [], losers: [], penny: [] };
+function volBadge(vol, avg) {
+  if (!vol || !avg) return '<span class="muted num">—</span>';
+  const ratio = vol / avg;
+  const cls = ratio >= 2 ? 'hot' : 'norm';
+  return `<span class="vol-badge ${cls}">${ratio.toFixed(1)}x</span>`;
+}
 
-// ── SORT STATE ────────────────────────────────────────────────────
-const sortState = {
-  gainers: { col: 'changePercent', dir: 'desc' },
-  losers:  { col: 'changePercent', dir: 'asc'  },
-  penny:   { col: 'changePercent', dir: 'desc' },
-};
+function dayBar(open, low, high, price) {
+  if (open == null || low == null || high == null || price == null) return '<div class="day-bar"><div class="day-bar-fill" style="width:0%"></div></div>';
+  const range = high - low || 1;
+  const pct = Math.max(0, Math.min(100, (price - low) / range * 100)).toFixed(1);
+  const color = price >= open ? 'var(--up)' : 'var(--dn)';
+  return `<div class="day-bar" title="L: ${F.price(low)} H: ${F.price(high)}"><div class="day-bar-fill" style="width:${pct}%;background:${color}"></div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// FILTER + SORT
+// ═══════════════════════════════════════════════════════════
+function applyFilters(rows) {
+  return rows.filter(r => {
+    if (S.filters.sector && r.sector !== S.filters.sector) return false;
+    if (S.filters.minMcap > 0 && (r.marketCap || 0) < S.filters.minMcap) return false;
+    if (S.filters.ratedOnly && !r.rating) return false;
+    return true;
+  });
+}
 
 function sortRows(rows, col, dir) {
   return [...rows].sort((a, b) => {
-    let av = a[col], bv = b[col];
+    let av = col === 'volRatio' ? (a.volume && a.avgVolume ? a.volume/a.avgVolume : null) : a[col];
+    let bv = col === 'volRatio' ? (b.volume && b.avgVolume ? b.volume/b.avgVolume : null) : b[col];
     if (av == null && bv == null) return 0;
     if (av == null) return 1;
     if (bv == null) return -1;
@@ -606,10 +623,116 @@ function sortRows(rows, col, dir) {
   });
 }
 
-function syncSortHeaders(table, col, dir) {
-  table.querySelectorAll('th.sortable').forEach(th => {
-    const icon = th.querySelector('.sort-icon');
-    th.classList.remove('sorted-asc', 'sorted-desc');
+// ═══════════════════════════════════════════════════════════
+// RENDER TABLE
+// ═══════════════════════════════════════════════════════════
+function renderTable(key, animate) {
+  const tbodyId = 'body-' + key;
+  const tbody = document.getElementById(tbodyId);
+  const raw   = S.data[key] || [];
+  const rows  = sortRows(applyFilters(raw), S.sort[key].col, S.sort[key].dir);
+  document.getElementById('cnt-' + key).textContent = rows.length;
+  updateFilterCount(key, rows.length, raw.length);
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td class="state-td" colspan="9">No matching stocks.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((r, i) => {
+    const dir  = r.changePercent >= 0 ? 'up' : 'dn';
+    const detId = `det-${key}-${i}`;
+    const delay = animate ? Math.min(i * 20, 350) : 0;
+    const starred = S.watchlist.has(r.symbol);
+    const safe = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return `
+<tr class="row-main${animate?' row-anim':''}" data-det="${detId}" data-sym="${r.symbol}" style="animation-delay:${delay}ms">
+  <td class="l">
+    <div class="cell-sym">
+      <button class="star-btn${starred?' starred':''}" data-sym="${r.symbol}" aria-label="${starred?'Remove from':'Add to'} watchlist" title="Watchlist">&#9733;</button>
+      <span class="caret">&#9654;</span>
+      <div class="sym-info">
+        <div class="sym-t">${safe(r.symbol)}</div>
+        <div class="sym-n">${safe(r.name)}</div>
+      </div>
+    </div>
+  </td>
+  <td class="l">${dayBar(r.open, r.dayLow, r.dayHigh, r.price)}</td>
+  <td class="num">${F.price(r.price)}</td>
+  <td class="num ${dir}">${F.pct(r.changePercent)}</td>
+  <td>${volBadge(r.volume, r.avgVolume)}</td>
+  <td>${ratingPill(r.rating)}</td>
+  <td class="num muted">${F.num2(r.pe)}</td>
+  <td class="num dim">${F.date(r.earningsDate, r.earningsEstimate)}</td>
+  <td class="num muted">${F.cap(r.marketCap)}</td>
+</tr>
+<tr class="detail" id="${detId}">
+  <td colspan="9">
+    <div class="detail-inner">
+      <div class="detail-col">
+        <div class="detail-subtitle">Intraday Chart</div>
+        <div class="sparkline-wrap" id="sp-${r.symbol}">
+          <div class="sparkline-loading">Click to load chart…</div>
+        </div>
+        <div class="detail-subtitle" style="margin-top:10px">52-Week Range</div>
+        ${wk52Bar(r)}
+        <div class="detail-subtitle" style="margin-top:10px">Extended Hours</div>
+        <div class="ext-hours">
+          <div class="ext-item">
+            <label>Pre-Market</label>
+            <span class="num ${r.preMarketChangePercent > 0 ? 'up' : r.preMarketChangePercent < 0 ? 'dn' : 'muted'}">${r.preMarketPrice ? F.price(r.preMarketPrice) + ' (' + F.pct(r.preMarketChangePercent) + ')' : '—'}</span>
+          </div>
+          <div class="ext-item">
+            <label>After Hours</label>
+            <span class="num ${r.postMarketChangePercent > 0 ? 'up' : r.postMarketChangePercent < 0 ? 'dn' : 'muted'}">${r.postMarketPrice ? F.price(r.postMarketPrice) + ' (' + F.pct(r.postMarketChangePercent) + ')' : '—'}</span>
+          </div>
+        </div>
+        ${r.sector ? `<div class="det-tags"><span class="det-tag">${safe(r.sector)}</span>${r.industry ? `<span class="det-tag">${safe(r.industry)}</span>` : ''}</div>` : ''}
+        <div class="det-desc">${r.summary ? safe(r.summary) : '<span style="color:var(--ink-3)">No description available.</span>'}</div>
+      </div>
+      <div class="detail-col">
+        <div class="detail-subtitle">Latest News</div>
+        <div class="news-list" id="news-${r.symbol}">
+          <div class="news-loading">Click to load news…</div>
+        </div>
+      </div>
+    </div>
+  </td>
+</tr>`;
+  }).join('');
+}
+
+function wk52Bar(r) {
+  if (!r.fiftyTwoWeekLow || !r.fiftyTwoWeekHigh || !r.price) {
+    return '<div class="muted dim">No 52-week data</div>';
+  }
+  const range = r.fiftyTwoWeekHigh - r.fiftyTwoWeekLow || 1;
+  const pct = Math.max(0, Math.min(100, (r.price - r.fiftyTwoWeekLow) / range * 100));
+  const yoy = r.fiftyTwoWeekChangePercent;
+  return `
+<div class="wk52-bar">
+  ${yoy != null ? `<div style="font-size:11px;font-family:var(--mono);color:${yoy>=0?'var(--up)':'var(--dn)'};margin-bottom:4px">${F.pct(yoy)} vs 52wk ago</div>` : ''}
+  <div class="wk52-track">
+    <div class="wk52-fill" style="width:${pct.toFixed(1)}%"></div>
+    <div class="wk52-marker" style="left:${pct.toFixed(1)}%"></div>
+  </div>
+  <div class="wk52-labels"><span>${F.price(r.fiftyTwoWeekLow)}</span><span style="color:var(--ink-2)">${F.price(r.price)}</span><span>${F.price(r.fiftyTwoWeekHigh)}</span></div>
+</div>`;
+}
+
+function updateFilterCount(key, shown, total) {
+  if (S.activeTab === key) {
+    const el = document.getElementById('filter-count');
+    if (el) el.textContent = shown < total ? `Showing ${shown} of ${total}` : `${total} stocks`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// SORT HEADERS
+// ═══════════════════════════════════════════════════════════
+function syncSortHeaders(tableId, col, dir) {
+  document.querySelectorAll(`#${tableId} th.sortable`).forEach(th => {
+    const icon = th.querySelector('.si');
+    th.classList.remove('sorted-asc','sorted-desc');
     if (th.dataset.col === col) {
       th.classList.add(dir === 'asc' ? 'sorted-asc' : 'sorted-desc');
       icon.textContent = dir === 'asc' ? '↑' : '↓';
@@ -619,149 +742,386 @@ function syncSortHeaders(table, col, dir) {
   });
 }
 
-// ── RENDER TBODY ──────────────────────────────────────────────────
-function renderBody(tbodyId, rows, animate) {
-  const tbody = document.getElementById(tbodyId);
-  if (!rows.length) {
-    tbody.innerHTML = '<tr><td class="state-cell" colspan="11">No matching stocks right now.</td></tr>';
+function bindSortHeaders(key, tableId) {
+  document.querySelectorAll(`#${tableId} th.sortable`).forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      const st  = S.sort[key];
+      if (st.col === col) st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+      else { st.col = col; st.dir = 'desc'; }
+      syncSortHeaders(tableId, st.col, st.dir);
+      renderTable(key, false);
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// ROW EXPAND / CLICK DELEGATION
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('click', async e => {
+  // Star button
+  const star = e.target.closest('.star-btn');
+  if (star) {
+    e.stopPropagation();
+    const sym = star.dataset.sym;
+    if (S.watchlist.has(sym)) S.watchlist.delete(sym);
+    else S.watchlist.add(sym);
+    saveWatchlist();
+    // Update all star buttons for this symbol
+    document.querySelectorAll(`.star-btn[data-sym="${sym}"]`).forEach(b => {
+      b.classList.toggle('starred', S.watchlist.has(sym));
+      b.setAttribute('aria-label', (S.watchlist.has(sym)?'Remove from':'Add to') + ' watchlist');
+    });
+    document.getElementById('cnt-wl').textContent = S.watchlist.size;
+    if (S.activeTab === 'watchlist') renderWatchlist();
     return;
   }
 
-  tbody.innerHTML = rows.map((r, i) => {
-    const dir    = r.changePercent >= 0 ? 'up' : 'down';
-    const detId  = `${tbodyId}-det-${i}`;
-    const delay  = animate ? Math.min(i * 22, 380) : 0;
-    const hasDet = r.summary || r.sector || r.industry;
-    const tags   = [r.sector, r.industry].filter(Boolean);
-    const safeSummary = (r.summary || 'No business description available.')
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-
-    return `
-<tr class="row-main${animate ? ' row-anim' : ''}" data-det="${detId}" style="animation-delay:${delay}ms">
-  <td class="sym">
-    <div class="cell-sym">
-      <span class="caret">&#9654;</span>
-      <div class="sym-info">
-        <div class="sym-ticker">${r.symbol}</div>
-        <div class="sym-name">${(r.name || '').replace(/&/g,'&amp;')}</div>
-      </div>
-    </div>
-  </td>
-  <td class="num">${fmt.price(r.price)}</td>
-  <td class="num ${dir}">${fmt.pct(r.changePercent)}</td>
-  <td class="num ${dir}">${fmt.price(r.change)}</td>
-  <td>${ratingPill(r.rating)}</td>
-  <td class="num col-muted">${fmt.num2(r.pe)}</td>
-  <td class="num col-muted">${fmt.num2(r.eps)}</td>
-  <td class="num col-muted" style="font-size:11.5px">${fmt.date(r.earningsDate, r.earningsEstimate)}</td>
-  <td class="sym col-muted" style="font-size:11.5px">${r.sector || '—'}</td>
-  <td class="num col-muted">${fmt.vol(r.volume)}</td>
-  <td class="num col-muted">${fmt.vol(r.marketCap)}</td>
-</tr>
-${hasDet ? `
-<tr class="detail" id="${detId}">
-  <td colspan="11">
-    ${tags.length ? `<div class="detail-tags">${tags.map((t,i) => `<span class="detail-tag">${t}</span>${i < tags.length-1 ? '<span class="detail-arrow">&#9656;</span>' : ''}`).join('')}</div>` : ''}
-    <div class="detail-body">${safeSummary}</div>
-  </td>
-</tr>` : ''}`;
-  }).join('');
-}
-
-// ── ROW CLICK (event delegation) ──────────────────────────────────
-document.addEventListener('click', e => {
+  // Row expand
   const row = e.target.closest('.row-main');
   if (!row) return;
   const detId = row.dataset.det;
+  const sym   = row.dataset.sym;
   if (!detId) return;
-  const det = document.getElementById(detId);
+  const det  = document.getElementById(detId);
   if (!det) return;
   const isOpen = det.style.display === 'table-row';
   det.style.display = isOpen ? 'none' : 'table-row';
   row.classList.toggle('open', !isOpen);
+
+  if (!isOpen) {
+    loadSparkline(sym);
+    loadNews(sym);
+  }
 });
 
-// ── SORT HEADER CLICK (bind once per table) ───────────────────────
-const TABLE_MAP = [
-  { key: 'gainers', tableId: 'tbl-gainers', tbodyId: 'body-gainers', countId: 'count-gainers' },
-  { key: 'losers',  tableId: 'tbl-losers',  tbodyId: 'body-losers',  countId: 'count-losers'  },
-  { key: 'penny',   tableId: 'tbl-penny',   tbodyId: 'body-penny',   countId: 'count-penny'   },
-];
+// ═══════════════════════════════════════════════════════════
+// SPARKLINES
+// ═══════════════════════════════════════════════════════════
+async function loadSparkline(symbol) {
+  const containers = document.querySelectorAll(`#sp-${symbol}`);
+  if (!containers.length) return;
 
-TABLE_MAP.forEach(({ key, tableId, tbodyId }) => {
-  const table = document.getElementById(tableId);
-  table.querySelectorAll('th.sortable').forEach(th => {
-    th.addEventListener('click', () => {
-      const col = th.dataset.col;
-      const st  = sortState[key];
-      if (st.col === col) {
-        st.dir = st.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        st.col = col;
-        st.dir = 'desc';
-      }
-      syncSortHeaders(table, st.col, st.dir);
-      renderBody(tbodyId, sortRows(store[key], st.col, st.dir), false);
+  const cached = S.chartCache.get(symbol);
+  if (cached && Date.now() - cached.ts < 5*60*1000) {
+    drawSparklines(symbol, cached.points); return;
+  }
+  containers.forEach(c => c.innerHTML = '<div class="sparkline-loading">Loading chart…</div>');
+  try {
+    const res  = await fetch(`/api/movers?type=chart&symbol=${encodeURIComponent(symbol)}`);
+    const data = await res.json();
+    S.chartCache.set(symbol, { points: data.points || [], ts: Date.now() });
+    drawSparklines(symbol, data.points || []);
+  } catch { containers.forEach(c => c.innerHTML = '<div class="sparkline-loading">Chart unavailable.</div>'); }
+}
+
+function drawSparklines(symbol, points) {
+  const containers = document.querySelectorAll(`#sp-${symbol}`);
+  if (!points || points.length < 2) {
+    containers.forEach(c => c.innerHTML = '<div class="sparkline-loading">No intraday data.</div>');
+    return;
+  }
+  const prices = points.map(p => p.c).filter(Boolean);
+  const W = 280, H = 56;
+  const minP = Math.min(...prices), maxP = Math.max(...prices);
+  const rangeP = maxP - minP || 1;
+  const pts = prices.map((p, i) => {
+    const x = (i / (prices.length - 1)) * W;
+    const y = H - ((p - minP) / rangeP) * (H - 4) - 2;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const first = prices[0], last = prices[prices.length - 1];
+  const color = last >= first ? 'var(--up)' : 'var(--dn)';
+  const fillColor = last >= first ? 'rgba(34,197,94,.08)' : 'rgba(239,68,68,.08)';
+  const areaPath = `M ${pts[0]} L ${pts.join(' L ')} L ${W},${H} L 0,${H} Z`;
+  const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Intraday chart for ${symbol}">
+    <defs><linearGradient id="sg-${symbol}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".2"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${areaPath}" fill="${fillColor}"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+  containers.forEach(c => c.innerHTML = svg);
+}
+
+// ═══════════════════════════════════════════════════════════
+// NEWS
+// ═══════════════════════════════════════════════════════════
+async function loadNews(symbol) {
+  const containers = document.querySelectorAll(`#news-${symbol}`);
+  if (!containers.length) return;
+
+  const cached = S.newsCache.get(symbol);
+  if (cached && Date.now() - cached.ts < 5*60*1000) {
+    renderNews(symbol, cached.articles); return;
+  }
+  containers.forEach(c => c.innerHTML = '<div class="news-loading">Loading news…</div>');
+  try {
+    const res  = await fetch(`/api/movers?type=news&symbol=${encodeURIComponent(symbol)}`);
+    const data = await res.json();
+    S.newsCache.set(symbol, { articles: data.articles || [], ts: Date.now() });
+    renderNews(symbol, data.articles || []);
+  } catch { containers.forEach(c => c.innerHTML = '<div class="news-loading">News unavailable.</div>'); }
+}
+
+function renderNews(symbol, articles) {
+  const containers = document.querySelectorAll(`#news-${symbol}`);
+  if (!articles.length) {
+    containers.forEach(c => c.innerHTML = '<div class="news-loading">No news found.</div>');
+    return;
+  }
+  const html = articles.map(a => `
+    <a class="news-item" href="${a.url || '#'}" target="_blank" rel="noopener noreferrer">
+      <div class="news-title">${(a.title||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+      <div class="news-meta">
+        <span>${(a.publisher||'').replace(/&/g,'&amp;')}</span>
+        ${a.publishedAt ? `<span>${F.ago(a.publishedAt)}</span>` : ''}
+      </div>
+    </a>`).join('');
+  containers.forEach(c => c.innerHTML = html);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SECTOR STRIP
+// ═══════════════════════════════════════════════════════════
+async function loadSectors() {
+  try {
+    const res  = await fetch('/api/movers?type=sectors');
+    const data = await res.json();
+    if (!Array.isArray(data)) return;
+    const strip = document.getElementById('sector-strip');
+    strip.innerHTML = data.map(s => {
+      const pct = s.changePercent;
+      const cls = pct > 0 ? 'up' : pct < 0 ? 'dn' : 'flat';
+      const bg  = pct > 0 ? `rgba(34,197,94,${Math.min(Math.abs(pct)/5,.25)})`
+                : pct < 0 ? `rgba(239,68,68,${Math.min(Math.abs(pct)/5,.25)})`
+                : 'transparent';
+      return `<div class="sector-chip" style="background:${bg}" title="${s.name}">
+        <div class="sc-name">${s.short}</div>
+        <div class="sc-pct ${cls}">${pct != null ? (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%' : '—'}</div>
+      </div>`;
+    }).join('');
+  } catch(e) { /* silent fail — sectors are supplementary */ }
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXTENDED HOURS TAB
+// ═══════════════════════════════════════════════════════════
+function renderExtended() {
+  const allRows = [...(S.data.gainers||[]), ...(S.data.losers||[])];
+  const ms = S.data.marketState;
+  const isPre = ms === 'PRE' || ms === 'PREPRE';
+  const isPost = ms === 'POST' || ms === 'POSTPOST';
+  document.getElementById('ext-label').textContent = isPre ? 'Pre-Market' : isPost ? 'After Hours' : 'Extended Hours';
+
+  const extRows = allRows
+    .map(r => {
+      const extPct = isPre ? r.preMarketChangePercent : r.postMarketChangePercent;
+      const extPx  = isPre ? r.preMarketPrice        : r.postMarketPrice;
+      return { ...r, extPct, extPx };
+    })
+    .filter(r => r.extPct != null)
+    .sort((a, b) => Math.abs(b.extPct) - Math.abs(a.extPct))
+    .slice(0, 20);
+
+  document.getElementById('cnt-ext').textContent = extRows.length;
+  const tbody = document.getElementById('body-ext');
+  if (!extRows.length) {
+    tbody.innerHTML = '<tr><td class="state-td" colspan="8">No extended-hours data. Available during pre-market (4am–9:30am ET) and after hours (4pm–8pm ET).</td></tr>';
+    return;
+  }
+  tbody.innerHTML = extRows.map(r => {
+    const extDir = r.extPct >= 0 ? 'up' : 'dn';
+    const regDir = r.changePercent >= 0 ? 'up' : 'dn';
+    const safe = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return `<tr class="row-main" style="cursor:default">
+      <td class="l">
+        <div class="cell-sym">
+          <div class="sym-info">
+            <div class="sym-t">${safe(r.symbol)}</div>
+            <div class="sym-n">${safe(r.name)}</div>
+          </div>
+        </div>
+      </td>
+      <td class="l">${dayBar(r.open, r.dayLow, r.dayHigh, r.price)}</td>
+      <td class="num">${F.price(r.price)}</td>
+      <td class="num ${regDir}">${F.pct(r.changePercent)}</td>
+      <td class="num">${F.price(r.extPx)}</td>
+      <td class="num ${extDir}" style="font-weight:700">${F.pct(r.extPct)}</td>
+      <td>${ratingPill(r.rating)}</td>
+      <td class="num muted">${F.cap(r.marketCap)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// WATCHLIST
+// ═══════════════════════════════════════════════════════════
+async function renderWatchlist() {
+  const container = document.getElementById('wl-content');
+  document.getElementById('cnt-wl').textContent = S.watchlist.size;
+  if (!S.watchlist.size) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">&#9733;</div>
+      <div class="empty-label">Your watchlist is empty</div>
+      <div class="empty-sub">Click ★ next to any stock to add it here</div>
+    </div>`;
+    return;
+  }
+  // Check if watchlist stocks are in current movers
+  const allRows = [...(S.data.gainers||[]),...(S.data.losers||[]),...(S.data.penny||[])];
+  const inMovers = new Map(allRows.map(r => [r.symbol, r]));
+  const symsNotInMovers = [...S.watchlist].filter(s => !inMovers.has(s));
+
+  let extraRows = [];
+  if (symsNotInMovers.length) {
+    try {
+      const res = await fetch(`/api/movers?type=quotes&symbols=${encodeURIComponent(symsNotInMovers.join(','))}`);
+      extraRows = await res.json();
+    } catch {}
+  }
+
+  const allWlData = new Map([...inMovers, ...extraRows.map(r => [r.symbol, r])]);
+  const cards = [...S.watchlist].map(sym => {
+    const r = allWlData.get(sym);
+    if (!r) return `<div class="wl-card"><div class="wl-card-top"><div><div class="wl-sym">${sym}</div><div class="wl-name">—</div></div><button class="star-btn starred" data-sym="${sym}" title="Remove">&#9733;</button></div><div class="wl-price" style="color:var(--ink-3)">Loading…</div></div>`;
+    const dir = r.changePercent >= 0 ? 'up' : 'dn';
+    return `<div class="wl-card">
+      <div class="wl-card-top">
+        <div>
+          <div class="wl-sym" style="color:var(--ink-1)">${sym}</div>
+          <div class="wl-name">${(r.name||'').replace(/&/g,'&amp;')}</div>
+        </div>
+        <button class="star-btn starred" data-sym="${sym}" title="Remove from watchlist">&#9733;</button>
+      </div>
+      <div class="wl-price num">${F.price(r.price)}</div>
+      <div class="wl-chg num ${dir}">${F.pct(r.changePercent)} (${F.price(r.change)})</div>
+    </div>`;
+  }).join('');
+  container.innerHTML = `<div class="wl-grid">${cards}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// MARKET STATE
+// ═══════════════════════════════════════════════════════════
+function updateMarketBadge(state) {
+  const badge = document.getElementById('mkt-badge');
+  const dot   = document.getElementById('mkt-dot');
+  const label = document.getElementById('mkt-label');
+  if (!badge) return;
+  badge.className = 'market-badge';
+  dot.className   = 'mkt-dot';
+  if (state === 'REGULAR') {
+    badge.classList.add('open'); dot.classList.add('pulse'); label.textContent = 'Market Open';
+  } else if (state === 'PRE' || state === 'PREPRE') {
+    badge.classList.add('pre'); label.textContent = 'Pre-Market';
+  } else if (state === 'POST' || state === 'POSTPOST') {
+    badge.classList.add('post'); label.textContent = 'After Hours';
+  } else {
+    badge.classList.add('closed'); label.textContent = 'Market Closed';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    S.activeTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+      b.setAttribute('aria-selected', b.dataset.tab === tab);
     });
+    ['gainers','losers','penny','ext','watchlist'].forEach(t => {
+      const panel = document.getElementById('tab-' + t);
+      if (panel) panel.style.display = t === tab ? '' : 'none';
+    });
+    // Update filter count for active tab
+    if (['gainers','losers','penny'].includes(tab)) {
+      const raw = S.data[tab] || [];
+      updateFilterCount(tab, applyFilters(raw).length, raw.length);
+    }
+    if (tab === 'watchlist') renderWatchlist();
   });
 });
 
-// ── STATUS HELPERS ────────────────────────────────────────────────
-function setStatus(text, state = 'live') {
-  document.getElementById('status-text').textContent = text;
-  const dot = document.getElementById('status-dot');
-  dot.className = 'status-dot' + (state === 'loading' ? ' loading' : state === 'error' ? ' error' : '');
-}
+// ═══════════════════════════════════════════════════════════
+// FILTERS
+// ═══════════════════════════════════════════════════════════
+document.getElementById('flt-sector').addEventListener('change', e => {
+  S.filters.sector = e.target.value;
+  ['gainers','losers','penny'].forEach(k => renderTable(k, false));
+});
+document.getElementById('flt-mcap').addEventListener('change', e => {
+  S.filters.minMcap = parseFloat(e.target.value) || 0;
+  ['gainers','losers','penny'].forEach(k => renderTable(k, false));
+});
+document.getElementById('flt-rated').addEventListener('click', e => {
+  S.filters.ratedOnly = !S.filters.ratedOnly;
+  e.currentTarget.classList.toggle('on', S.filters.ratedOnly);
+  ['gainers','losers','penny'].forEach(k => renderTable(k, false));
+});
 
-// ── LOAD ──────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════
+// MAIN LOAD
+// ═══════════════════════════════════════════════════════════
 async function load(isRefresh = false) {
-  setStatus('Fetching...', 'loading');
+  const statusEl = document.getElementById('status-text');
   const btn = document.getElementById('btn-refresh');
-  const icon = document.getElementById('refresh-icon');
+  const svg = document.getElementById('refresh-svg');
+  statusEl.textContent = 'Fetching…';
   btn.disabled = true;
-  icon.style.transition = 'transform 600ms cubic-bezier(0.77,0,0.175,1)';
-  icon.style.transform = 'rotate(360deg)';
+  svg.style.transition = 'transform 600ms cubic-bezier(0.77,0,0.175,1)';
+  svg.style.transform  = 'rotate(360deg)';
 
   try {
     const res  = await fetch('/api/movers');
     const data = await res.json();
     if (data.error) throw new Error(data.error);
 
-    // Populate store
-    store.gainers = data.bigGainers || [];
-    store.losers  = data.bigLosers  || [];
-    store.penny   = data.penny       || [];
+    S.data.gainers     = data.bigGainers || [];
+    S.data.losers      = data.bigLosers  || [];
+    S.data.penny       = data.penny      || [];
+    S.data.marketState = data.marketState;
 
-    // Render all three tables
-    TABLE_MAP.forEach(({ key, tableId, tbodyId, countId }) => {
-      const st     = sortState[key];
-      const sorted = sortRows(store[key], st.col, st.dir);
-      syncSortHeaders(document.getElementById(tableId), st.col, st.dir);
-      renderBody(tbodyId, sorted, !isRefresh);
-      const ct = document.getElementById(countId);
-      if (ct) ct.textContent = store[key].length + ' stocks';
+    updateMarketBadge(data.marketState);
+
+    // Initial sort header sync
+    ['gainers','losers','penny'].forEach(k => {
+      syncSortHeaders('tbl-' + k, S.sort[k].col, S.sort[k].dir);
+      renderTable(k, !isRefresh);
     });
 
+    renderExtended();
+    if (S.activeTab === 'watchlist') renderWatchlist();
+
     const t = new Date(data.asOf).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
-    setStatus('Updated ' + t, 'live');
-  } catch (err) {
-    setStatus('Error: ' + err.message, 'error');
-    TABLE_MAP.forEach(({ tbodyId }) => {
-      document.getElementById(tbodyId).innerHTML =
-        `<tr><td class="state-cell" colspan="11">Failed to load: ${err.message}</td></tr>`;
+    statusEl.textContent = 'Updated ' + t;
+  } catch(err) {
+    statusEl.textContent = 'Error: ' + err.message;
+    ['gainers','losers','penny'].forEach(k => {
+      const el = document.getElementById('body-' + k);
+      if (el) el.innerHTML = `<tr><td class="state-td" colspan="9">Failed to load: ${err.message}</td></tr>`;
     });
   } finally {
     btn.disabled = false;
-    setTimeout(() => {
-      icon.style.transition = 'transform 0ms';
-      icon.style.transform  = 'rotate(0deg)';
-    }, 650);
+    setTimeout(() => { svg.style.transition = 'transform 0ms'; svg.style.transform = 'rotate(0deg)'; }, 650);
   }
 }
 
+// ═══════════════════════════════════════════════════════════
+// BIND SORT + BOOT
+// ═══════════════════════════════════════════════════════════
+bindSortHeaders('gainers', 'tbl-gainers');
+bindSortHeaders('losers',  'tbl-losers');
+bindSortHeaders('penny',   'tbl-penny');
+
 document.getElementById('btn-refresh').addEventListener('click', () => load(true));
+document.getElementById('cnt-wl').textContent = S.watchlist.size;
+
+// Load data and sectors in parallel
 load();
-setInterval(() => load(true), 60000);
+loadSectors();
+setInterval(() => { load(true); loadSectors(); }, 60000);
 </script>
 </body>
 </html>
